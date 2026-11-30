@@ -1,0 +1,29 @@
+services:
+  geosearch:
+    build: .
+    image: ${IMAGE_MIRROR:-}mks-geosearch:${GEOSEARCH_TAG:-latest}
+    container_name: infra_geosearch
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GEOSEARCH_PORT:-8082}:8080"
+    volumes:
+      - ./data:/data:ro
+    networks:
+      app-network:
+        aliases: [geosearch]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  indexer:
+    build: .
+    image: ${IMAGE_MIRROR:-}mks-geosearch:${GEOSEARCH_TAG:-latest}
+    profiles: [build]
+    volumes:
+      - ./data:/data
+      - ../valhalla/custom_files/summer:/source:ro
+    command: ["python", "index.py", "/source/base_map.osm.pbf", "/data/places.sqlite"]
+networks:
+  app-network:
+    external: true
